@@ -1,32 +1,38 @@
-# Planner Singularity Images
+# Planner Apptainer Images
 
-Many planners are available as Singularity images. If you are familiar with
-Docker, Singularity is a similar type of container software that is geared more
-towards high-performance computing. Singularity has low overhead which makes it
+Many planners are available as Apptainer (formerly Singularity) images. If you are familiar with
+Docker, Apptainer is a similar type of container software that is geared more
+towards high-performance computing. Apptainer has low overhead which makes it
 suitable for experimental evaluations. 
 
-## Installing Singularity
+## Installing Apptainer
 
-For the installation process, please follow the
-[Singularity build instructions](https://github.com/sylabs/singularity/blob/master/INSTALL.md).
+Apptainer offers prepacked versions as *.deb and *.rpm files on their
+[release page](https://github.com/apptainer/apptainer/releases).
+For example, to install Apptainer on a Debian-based system:
 
-Singularity is developed to run on a Linux host system but there are
+```bash
+wget https://github.com/apptainer/apptainer/releases/download/v1.1.0/apptainer_1.1.0_amd64.deb
+dpkg -i apptainer_1.1.0_amd64.deb
+```
+
+Apptainer is developed to run on a Linux host system but there are
 experimental ways to run it on
 [macOS](https://github.com/sylabs/singularity/pull/2675) and
 [Windows](https://github.com/sylabs/singularity/issues/4518). There is also the
 option of
-[running Singularity inside a virtual machine](https://sylabs.io/guides/3.5/admin-guide/installation.html#installation-on-windows-or-mac)
+[running Apptainer inside a virtual machine](https://sylabs.io/guides/3.5/admin-guide/installation.html#installation-on-windows-or-mac)
 on such systems but this is not recommended for timing-critical experiments.
 
 After the installation process, you can test your installation by downloading a minimal Linux container and printing its version:
 
 ```bash
-    singularity exec library://alpine cat /etc/alpine-release
+    apptainer exec library://alpine cat /etc/alpine-release
 ```
 
-## Obtaining a Singularity Image
+## Obtaining a Apptainer Image
 
-To run a planner with Singularity, you need its image file. For some planners you can get them precompiled, for others you need to build them from a recipe file. However you obtain the image,
+To run a planner with Apptainer, you need its image file. For some planners you can get them precompiled, for others you need to build them from a recipe file. However you obtain the image,
 it will create a file on your hard disk that is a self-contained version of the planner, including everything needed to run it.
 
 ### A) Images from Singularity Hub
@@ -34,26 +40,26 @@ it will create a file on your hard disk that is a self-contained version of the 
 [Singularity Hub](https://singularity-hub.org/) is a service that builds and hosts Singularity images. You can download a planner image like this:
 
 ```bash
-    singularity pull --name downward.simg shub://aibasel/downward
+    apptainer pull --name downward.simg shub://aibasel/downward
 ```
 
 ### B) Images from Recipe Files
 
-To build a Singularity image yourself, you need access to a recipe file. For
-example, Singularity recipes for the participants of the IPC 2018 are available
+To build an Apptainer image yourself, you need access to a recipe file. For
+example, Apptainer recipes for the participants of the IPC 2018 are available
 from [the IPC 2018 website](https://ipc2018-classical.bitbucket.io/#planners).
 
-You can then use Singularity to build the planner. Be aware that this step
+You can then use Apptainer to build the planner. Be aware that this step
 requires root access. If you do not trust the source of the code and everyone
 able to modify it, you should run this call isolated in a virtual machine
 ([example VM from the IPC](https://ipc2018-classical.bitbucket.io/misc/Vagrantfile)).
 
 ```bash
     wget https://bitbucket.org/ipc2018-classical/team47/raw/ipc-2018-seq-agl/Singularity
-    sudo singularity build lapkt-bfws-preference.simg Singularity
+    sudo apptainer build lapkt-bfws-preference.simg Singularity
 ```
 
-## Running a Singularity Image
+## Running an Apptainer Image
 
 Once downloaded, the planner images acts like a binary on your system, i.e., you
 can call them like any other binary and they will run with the access rights of
@@ -67,7 +73,7 @@ is a planning system, not a single planner, so it requires parameters to select 
     ./planner.simg path/to/domain.pddl path/to/problem.pddl path/where/to/write/plan
 ```
 
-Note that some planners require additional isolation or expect to run in a time limited setting. Refer to the next section for more advanced ways of running Singularity images.
+Note that some planners require additional isolation or expect to run in a time limited setting. Refer to the next section for more advanced ways of running Apptainer images.
 
 ### Advanced Options when Running a Planner
 
@@ -100,10 +106,10 @@ detailed resource management requires process monitoring with cgroups.
 
 ## Writing your own Container Files
 
-You can create your own Singularity recipes by following the example of the IPC
+You can create your own Apptainer recipes by following the example of the IPC
 2018 planner, for example the
 [demo submission](https://bitbucket.org/ipc2018-classical/demo-submission/raw/ipc-2018-seq-opt/Singularity).
-Singularity images can be bootstraped from docker images, copying all files in
+Apptainer images can be bootstraped from docker images, copying all files in
 the docker image into the container. Afterwards, the two most relevant sections
 in a recipe file are `%post` and `%runscript`. The former is executed inside the
 container when the container is built and is responsible for installing all
@@ -113,22 +119,40 @@ arguments provided by the user.
 
 For more detailed instructions, see the [Singularity documentation](https://sylabs.io/guides/3.5/admin-guide/configfiles.html).
 
+## Creating an Apptainer image from a Docker image
+
+Sometimes it is easier to create a Docker image for your planner. We still recommend using an Apptainer image for running experiments for its better behavior in high-performance settings. It is easy to create an Apptainer image from an existing docker image and the resulting image has the performance characteristics of an Apptainer image (going through a Docker image has no negative effect).
+
+To build an Apptainer image from a Docker image called `planner1:latest` on Dockerhub, use
+
+```Bash
+apptainer build planner1.sif docker://planner1:latest
+```
+
+If the Docker image is not on Dockerhub but only in your local Docker registry (i.e., if you built and tagged the Docker locally), use
+
+```Bash
+apptainer build planner1.sif docker-daemon://planner1:latest
+```
+
+
 ### Keeping the Image Files Small
 
 When creating a planner image, keep in mind that the users of that image might have to
-move that file around within their compute cluster, or may want to compare a large number of planners. For these reasons, try to keep your planner image as small as possible. The following tricks can help with this:
+move that file around within their compute cluster, or may want to compare a large number of planners. For these reasons, try to keep your planner image as small as possible. The following tricks can help with this (both for Docker and Apptainer):
 
 1. **Delete unnecessary files.** For example, do not keep a copy of the repository or compiled object files around. You can delete all files other than the ones required to run the planner.
 
 2. **Uninstall unnecessary software.** For example, after compilation your
-   planner probably does not need `g++` anymore. Contrary to Docker images, it
-   is not necessary to pack installing the software, using it, and uninstalling
-   it into a single step, since Singularity doe not use layers as Docker does.
-   Only the files remaining in the image at the end of the build count to image
-   size.
+   planner probably does not need `g++` anymore. For Docker images, it can help
+   to pack installing the software, using it, and uninstalling it into a single
+   step as every step increases the image size (the final size increases even
+   if you delete a file in a later step). Apptainer does not use layers such as
+   Docker, so only the files that remain in the image count towards its size.
 
 3. **Use multi-stage builds.**
-[Multi-stage builds](https://sylabs.io/guides/3.5/user-guide/definition_files.html#multi-stage-builds)
+Multi-stage builds ([Apptainer](https://sylabs.io/guides/3.5/user-guide/definition_files.html#multi-stage-builds),
+[Docker](https://docs.docker.com/build/building/multi-stage/))
 combine the two suggestions above. When the build is done in multiple stages,
 the first stage can compile the planner and the second stage only copies the
 relevant files from the first stage. The first stage is then discarded, so no
