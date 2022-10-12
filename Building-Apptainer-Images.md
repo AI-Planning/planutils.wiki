@@ -66,11 +66,19 @@ can call them like any other binary and they will run with the access rights of
 the user that called the process. They will also spawn processes in the same way
 that running the same planner natively would.
 
+**WARNING**: Apptainer only has access to `/tmp` and `/home` directories by default. If you are using arguments to your built image that point to files outside of those locations, the built image will not have access to those files.
+
 The necessary command-line parameters depend on the planner. For example, Fast Downward
 is a planning system, not a single planner, so it requires parameters to select a search method, heuristic, etc. However, all IPC planners use a common interface and can be called like this (except in the cost-bounded track where they take a fourth argument):
 
 ```bash
     ./planner.simg path/to/domain.pddl path/to/problem.pddl path/where/to/write/plan
+```
+
+You can explore the shell of the build image by running the following:
+
+```bash
+    apptainer shell planner.simg
 ```
 
 Note that some planners require additional isolation or expect to run in a time limited setting. Refer to the next section for more advanced ways of running Apptainer images.
@@ -143,14 +151,14 @@ move that file around within their compute cluster, or may want to compare a lar
 
 1. **Delete unnecessary files.** For example, do not keep a copy of the repository or compiled object files around. You can delete all files other than the ones required to run the planner.
 
-2. **Uninstall unnecessary software.** For example, after compilation your
+1. **Uninstall unnecessary software.** For example, after compilation your
    planner probably does not need `g++` anymore. For Docker images, it can help
    to pack installing the software, using it, and uninstalling it into a single
    step as every step increases the image size (the final size increases even
    if you delete a file in a later step). Apptainer does not use layers such as
    Docker, so only the files that remain in the image count towards its size.
 
-3. **Use multi-stage builds.**
+1. **Use multi-stage builds.**
 Multi-stage builds ([Apptainer](https://sylabs.io/guides/3.5/user-guide/definition_files.html#multi-stage-builds),
 [Docker](https://docs.docker.com/build/building/multi-stage/))
 combine the two suggestions above. When the build is done in multiple stages,
@@ -158,12 +166,12 @@ the first stage can compile the planner and the second stage only copies the
 relevant files from the first stage. The first stage is then discarded, so no
 clean-up is necessary.
 
-4. **Use small packages.** For example, install `python-minimal` instead of `python`.
+1. **Use small packages.** For example, install `python-minimal` instead of `python`.
 
-4. **Use a small base image.** For example, consider using
+1. **Use a small base image.** For example, consider using
 [Alpine Linux](https://alpinelinux.org/) (2.7 MiB) instead of Ubuntu (26.8 MiB) as a base.
 However, be aware that Alpine Linux uses
 [musl instead of glibc](https://wiki.musl-libc.org/functional-differences-from-glibc.html). 
 
-5. **Strip your binaries.** Compiled planners often contain debug symbols and other
+1. **Strip your binaries.** Compiled planners often contain debug symbols and other
 information that is not required to run the planner. Using [strip](https://en.wikipedia.org/wiki/Strip_(Unix)) you can get rid of this without affecting the behavior of your binary.
